@@ -33,6 +33,19 @@ jobs:
           circom crypto/circuits/GateZeroConsent.circom --r1cs --wasm --sym -o crypto/circuits/build
       - name: Verify reference vectors and consent constraints
         run: node --test crypto/*.test.mjs crypto/circuits/*.test.mjs
+      - name: Development-only Groth16 setup and benchmark
+        working-directory: crypto
+        run: |
+          mkdir -p circuits/build/dev-setup
+          S=circuits/build/dev-setup
+          CLI=node_modules/snarkjs/build/cli.cjs
+          node "$CLI" powersoftau new bn128 14 "$RUNNER_TEMP/dev0.ptau"
+          node "$CLI" powersoftau contribute "$RUNNER_TEMP/dev0.ptau" "$RUNNER_TEMP/dev1.ptau" --name="PUBLIC DEVELOPMENT ONLY" -e="public-insecure-development-entropy"
+          node "$CLI" powersoftau prepare phase2 "$RUNNER_TEMP/dev1.ptau" "$RUNNER_TEMP/dev-final.ptau"
+          node "$CLI" groth16 setup circuits/build/GateZeroConsent.r1cs "$RUNNER_TEMP/dev-final.ptau" "$S/DEV-INSECURE.zkey"
+          node "$CLI" zkey export verificationkey "$S/DEV-INSECURE.zkey" "$S/verification_key.json"
+          echo "INSECURE PUBLIC DEVELOPMENT SETUP - NEVER USE FOR AUTHORIZATION" > "$S/README.txt"
+          node groth16-dev.mjs "$S/DEV-INSECURE.zkey" "$S/verification_key.json"
       - name: Record artifact integrity
         working-directory: crypto/circuits/build
         run: |
