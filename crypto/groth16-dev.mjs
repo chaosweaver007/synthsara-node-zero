@@ -13,7 +13,8 @@ const input={secret:'42',envelope:encodeGrant(g).map(String),root:tree.root,now:
 const start=performance.now();
 const {proof,publicSignals}=await groth16.fullProve(input,new URL('./circuits/build/GateZeroConsent_js/GateZeroConsent.wasm',import.meta.url).pathname,zkey,undefined,undefined,{singleThread:true});
 const proveMs=performance.now()-start;
-const expected=[deriveActionNullifier('42',g),tree.root,'10',...input.envelope];
+// Circom public inputs follow declaration order, not the public list order.
+const expected=[deriveActionNullifier('42',g),...input.envelope,tree.root,'10'];
 assert.deepEqual(publicSignals,expected);
 const vk=JSON.parse(readFileSync(vkey,'utf8'));
 const vstart=performance.now();assert.equal(await groth16.verify(vk,publicSignals,proof),true);
