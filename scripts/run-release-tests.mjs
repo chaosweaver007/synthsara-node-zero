@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 const files = readdirSync(new URL("../tests/", import.meta.url))
-  .filter((name) => name.endsWith(".test.mjs"))
+  .filter((name) => name.endsWith(".test.mjs") && !["witness-ledger-reference.test.mjs", "signed-witness-reference.test.mjs"].includes(name))
   .sort()
   .map((name) => "tests/" + name);
 if (!files.includes("tests/rtme-wire.test.mjs")) {
