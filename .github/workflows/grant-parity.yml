@@ -1,0 +1,44 @@
+name: Grant parity reference
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/gate-zero-crypto-v01]
+    paths: ['crypto/**', '.github/workflows/grant-parity.yml']
+permissions:
+  contents: read
+jobs:
+  parity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.17.0'
+      - name: Install locked dependencies
+        run: npm ci --prefix crypto --ignore-scripts
+      - name: Compile pinned Circom release
+        run: |
+          rustup toolchain install 1.85.1 --profile minimal
+          git clone --depth 1 --branch v2.1.6 https://github.com/iden3/circom.git "$RUNNER_TEMP/circom"
+          git -C "$RUNNER_TEMP/circom" rev-parse HEAD
+          cd "$RUNNER_TEMP/circom"
+          cargo +1.85.1 build --locked --release
+          echo "$RUNNER_TEMP/circom/target/release" >> "$GITHUB_PATH"
+      - name: Compile parity circuit
+        run: |
+          circom --version
+          mkdir -p crypto/circuits/build
+          circom crypto/circuits/GrantParity.circom --r1cs --wasm --sym -o crypto/circuits/build
+      - name: Verify reference vectors
+        run: node --test crypto/*.test.mjs crypto/circuits/parity.test.mjs
+      - name: Record artifact integrity
+        working-directory: crypto/circuits/build
+        run: |
+          find . -type f -print0 | sort -z | xargs -0 sha256sum > ../SHA256SUMS
+          mv ../SHA256SUMS .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grant-parity-artifacts
+          path: crypto/circuits/build/
+          if-no-files-found: error
