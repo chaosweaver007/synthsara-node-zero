@@ -30,8 +30,9 @@ jobs:
           circom --version
           mkdir -p crypto/circuits/build
           circom crypto/circuits/GrantParity.circom --r1cs --wasm --sym -o crypto/circuits/build
-      - name: Verify reference vectors
-        run: node --test crypto/*.test.mjs crypto/circuits/parity.test.mjs
+          circom crypto/circuits/GateZeroConsent.circom --r1cs --wasm --sym -o crypto/circuits/build
+      - name: Verify reference vectors and consent constraints
+        run: node --test crypto/*.test.mjs crypto/circuits/*.test.mjs
       - name: Record artifact integrity
         working-directory: crypto/circuits/build
         run: |
